@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.shignax.japan-eq",
+  "name": "Japan Earthquake Alerts",
+  "version": "0.1.0",
+  "author": "shignax",
+  "license": "MIT",
+  "description": "Earthquake Early Warnings (緊急地震速報) for Japan in the bar, with an alert chime and the latest quakes",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Japan Earthquake Alerts",
+    "description": "Earthquake Early Warnings and the latest quakes in Japan",
+    "category": "Info",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
