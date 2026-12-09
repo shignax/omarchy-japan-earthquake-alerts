@@ -37,7 +37,10 @@ from the keyboard.
     expects intensity 5- (震度5弱) or more, so they only come for strong
     shaking.
   - With `eewForecast`, **forecasts** (予報) arrive too, for much smaller
-    quakes.
+    quakes (JMA issues them from M3.5 or a forecast intensity of 3). A
+    forecast alerts once its forecast maximum intensity reaches
+    `eewForecastScale` (震度3 by default); smaller ones only show in the bar
+    and popup. A forecast that later rises to it alerts then.
 - **Quake reports without an EEW:** the same, for a new report whose maximum
   intensity reaches `quakeAlertScale` (震度3 by default). Starting the shell
   does not replay earlier reports, and a quake whose EEW already sounded in the
@@ -121,6 +124,7 @@ On the widget's entry in `~/.config/omarchy/shell.json`:
   "soundVolume": 0.5,
   "autoOpen": true,
   "kmoniOnAlert": false,
+  "eewForecastScale": "3",
   "quakeAlertScale": "3"
 }
 ```
@@ -136,6 +140,7 @@ On the widget's entry in `~/.config/omarchy/shell.json`:
 | `soundVolume` | `0.5` | Chime volume, 0.0–1.0, relative to the system volume |
 | `autoOpen` | `true` | Open the popup on an alert |
 | `kmoniOnAlert` | `false` | Also open the Kyoshin Monitor window on an EEW, without taking keyboard focus |
+| `eewForecastScale` | `"3"` | With `eewForecast`, the lowest forecast maximum intensity of a forecast that alerts; `""` never. Warnings always alert |
 | `quakeAlertScale` | `"3"` | Lowest maximum intensity (`"1"`–`"7"`, `"5弱"`, `"5強"`, …) of a quake report that alerts; `""` turns these alerts off |
 
 ## Data sources and network use

@@ -33,10 +33,13 @@ BarWidget {
   //   { "eewPolling": true, "eewForecast": false, "quakePolling": true,
   //     "notifications": true, "sound": true, "soundFile": "/path/to/sound.oga",
   //     "soundVolume": 0.5, "autoOpen": true, "kmoniOnAlert": false,
-  //     "quakeAlertScale": "3" }
+  //     "eewForecastScale": "3", "quakeAlertScale": "3" }
   readonly property bool eewPolling: setting("eewPolling", true) !== false
   // Forecasts (予報) too, from Wolfx, instead of P2P地震情報's warnings only.
   readonly property bool eewForecast: setting("eewForecast", false) === true
+  // Lowest forecast maximum intensity of a forecast that alerts ("" never);
+  // smaller forecasts only show in the bar and popup. Warnings always alert.
+  readonly property string eewForecastScale: String(setting("eewForecastScale", "3"))
   readonly property bool quakePolling: setting("quakePolling", true) !== false
   readonly property bool notificationsEnabled: setting("notifications", true) !== false
   readonly property bool soundEnabled: setting("sound", true) !== false
@@ -72,6 +75,8 @@ BarWidget {
   // When an EEW last sounded: its quake's report (a minute or more later)
   // then notifies without sounding again.
   property real lastEewAlertAt: 0
+  // The last EEW report that alerted, for Model.eewShouldAlert.
+  property var eewAlerted: null
   // Quakes already known (origin time -> highest intensity rank seen, see
   // Model.quakesToAlert), so a quake alerts once unless a later report raises
   // its intensity. Primed on first load so starting the shell doesn't replay
@@ -84,6 +89,7 @@ BarWidget {
   // count as new on the other.
   onSandboxChanged: {
     eew = null
+    eewAlerted = null
     sandboxLast = null
     seenQuakes = ({})
     quakesPrimed = false
@@ -245,7 +251,8 @@ BarWidget {
       }
       // Both sources keep answering with the last EEW long after it is over.
       if (next && !Model.eewIsCurrent(next, root.now)) next = null
-      if (next && Model.shouldNotify(root.eew, next) && root.isPrimary()) {
+      if (next && Model.eewShouldAlert(root.eewAlerted, next, root.eewForecastScale) && root.isPrimary()) {
+        root.eewAlerted = next
         if (root.notificationsEnabled) root.notify(next)
         if (!next.cancelled) {
           root.lastEewAlertAt = root.now

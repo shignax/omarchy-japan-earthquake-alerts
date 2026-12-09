@@ -101,6 +101,27 @@ test("shouldNotify", () => {
   assert.equal(M.shouldNotify(a, { ...a, cancelled: true }), true)
 })
 
+test("eewShouldAlert: forecasts only from the threshold, warnings always", () => {
+  const f = (intensity, extra) => ({ ...M.parseWolfxEew({ ...wolfxEew, MaxIntensity: intensity, isWarn: false }), ...extra })
+  const two = f("2"), three = f("3"), four = f("4")
+  assert.equal(M.eewShouldAlert(null, two, "3"), false, "forecast 2 below 3")
+  assert.equal(M.eewShouldAlert(null, three, "3"), true)
+  assert.equal(M.eewShouldAlert(null, two, ""), false, "empty: forecasts never")
+  assert.equal(M.eewShouldAlert(null, f("2", { warning: true }), "3"), true, "warnings always")
+  assert.equal(M.eewShouldAlert(null, f("2", { warning: true }), ""), true)
+  // A forecast rising to the threshold alerts then, as the first alert of its event.
+  assert.equal(M.eewShouldAlert(null, three, "3"), true)
+  assert.equal(M.eewShouldAlert(three, three, "3"), false, "same report again")
+  assert.equal(M.eewShouldAlert(three, four, "3"), true, "intensity up")
+  assert.equal(M.eewShouldAlert(four, three, "3"), false, "intensity down")
+  // Cancellations only for an event that alerted.
+  assert.equal(M.eewShouldAlert(null, f("2", { cancelled: true }), "3"), false)
+  assert.equal(M.eewShouldAlert(three, f("3", { cancelled: true }), "3"), true)
+  assert.equal(M.eewShouldAlert(three, f("3", { cancelled: true, id: "other" }), "3"), false)
+  // A different event starts over.
+  assert.equal(M.eewShouldAlert(four, f("3", { id: "other" }), "3"), true)
+})
+
 test("parseQuakes", () => {
   const q = M.parseQuakes([
     { code: 551, id: "6b16bebc71973906912546e9", issue: { type: "DetailScale" },

@@ -268,9 +268,25 @@ function shouldNotify(previous, next) {
   return intensityRank(next.intensity) > intensityRank(previous.intensity)
 }
 
-// Quakes in `quakes` worth an alert: not in `seen` (id -> true), max scale at
-// least `minScale` ("3", "5弱", ...), and recent enough to still matter.
-// An empty `minScale` turns quake alerts off.
+// Whether an EEW report should alert (notification, sound, popup), given
+// `lastAlerted`, the last report that did (null if none). Warnings always
+// count; a forecast (予報) only once its forecast maximum intensity reaches
+// `forecastScale` ("3", "5弱", ...; "" never). A cancellation alerts only if
+// its event did, and a later report of an event that alerted, as shouldNotify
+// says.
+function eewShouldAlert(lastAlerted, next, forecastScale) {
+  if (!next) return false
+  var sameEvent = !!lastAlerted && lastAlerted.id === next.id
+  if (next.cancelled) return sameEvent && !lastAlerted.cancelled
+  var floor = intensityRank(forecastScale)
+  if (!next.warning && (floor < 0 || intensityRank(next.intensity) < floor)) return false
+  return shouldNotify(sameEvent ? lastAlerted : null, next)
+}
+
+// Quakes in `quakes` worth an alert: max scale at least `minScale` ("3",
+// "5弱", ...; "" turns quake alerts off), not already seen at that intensity
+// (see markQuakesSeen), and recent enough to still matter.
+
 // Same origin minute, and the same region or one not known yet (a 震度速報
 // comes before the hypocentre is).
 function sameQuakeIndex(list, time, region) {
