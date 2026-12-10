@@ -291,3 +291,25 @@ test("eewFeedState: a dead feed never looks quiet", () => {
   assert.equal(M.eewFeedState(true, T + 2000, T, T + 10000), "ok")
   assert.equal(M.eewFeedState(true, T + 2000, T, T + 2000 + M.EEW_STALE_MS + 1), "stale")
 })
+
+test("eewResponseValid: only well-formed answers count as the feed being up", () => {
+  // Real answers, with and without a current EEW.
+  assert.equal(M.eewResponseValid(p2pEew, false), true)
+  assert.equal(M.eewResponseValid(wolfxEew, true), true)
+  assert.equal(M.eewResponseValid([], false), true, "no EEW in the history")
+  assert.equal(M.eewResponseValid({ ...wolfxEew, isTraining: true }, true), true, "a drill is still a good answer")
+  assert.equal(M.eewResponseValid([{ ...p2pEew[0], test: true }], false), true)
+
+  // Parseable but malformed: P2P地震情報.
+  for (const bad of [null, {}, { error: "rate limited" }, "ok", 0, [null], [{}], [{ code: 551, issue: p2pEew[0].issue }],
+                     [{ code: 556 }], [{ code: 556, issue: { eventId: "x", time: p2pEew[0].issue.time } }],
+                     [{ code: 556, issue: { eventId: p2pEew[0].issue.eventId, time: "soon" } }], [p2pEew[0], { error: 1 }]])
+    assert.equal(M.eewResponseValid(bad, false), false, JSON.stringify(bad))
+  // Parseable but malformed: Wolfx.
+  for (const bad of [null, [], [wolfxEew], {}, { error: "not found" }, { type: "heartbeat" }, "ok",
+                     { ...wolfxEew, EventID: "x" }, { ...wolfxEew, AnnouncedTime: "" }, { ...wolfxEew, EventID: undefined }])
+    assert.equal(M.eewResponseValid(bad, true), false, JSON.stringify(bad))
+  // Each feed's answer is not the other's.
+  assert.equal(M.eewResponseValid(p2pEew, true), false)
+  assert.equal(M.eewResponseValid(wolfxEew, false), false)
+})

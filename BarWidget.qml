@@ -260,7 +260,9 @@ BarWidget {
       // A stale answer from before a switch, or a failure: the feed state
       // turns "stale" if failures go on.
       if (inSandbox !== root.sandbox || forecast !== root.useWolfx) return
-      if (obj === null) return
+      // Parseable but not the feed's schema (an error object, say) is a
+      // failure too: only a well-formed answer counts as the feed being up.
+      if (!Model.eewResponseValid(obj, forecast)) return
       var next = forecast ? Model.parseWolfxEew(obj) : Model.parseP2pEew(obj)
       root.eewOkAt = root.now
       if (inSandbox && next) {

@@ -190,6 +190,28 @@ function parseWolfxEew(obj) {
   })
 }
 
+// Whether an EEW poll's JSON is a well-formed answer from its feed: an
+// error object, or anything not in the feed's schema, is not, and must not
+// count as the feed being up (see eewFeedState). A well-formed answer may
+// still hold no current EEW, or only a drill or test.
+// P2P地震情報: an array (empty, or code 556 entries with an issue time and a
+// 14-digit event ID). Wolfx: one object with a 14-digit EventID and an
+// AnnouncedTime.
+function eewResponseValid(obj, forecast) {
+  if (forecast) {
+    return !!obj && typeof obj === "object" && !Array.isArray(obj)
+      && /^\d{14}$/.test(cleanText(obj.EventID)) && !isNaN(parseJst(obj.AnnouncedTime))
+  }
+  if (!Array.isArray(obj) || obj.length > 100) return false
+  for (var i = 0; i < obj.length; i++) {
+    var item = obj[i]
+    if (!item || typeof item !== "object" || item.code !== 556) return false
+    if (!item.issue || typeof item.issue !== "object") return false
+    if (!/^\d{14}$/.test(cleanText(item.issue.eventId)) || isNaN(parseJst(item.issue.time))) return false
+  }
+  return true
+}
+
 // A report counts as in progress for EEW_HOLD_MS after it was issued; both
 // sources keep returning the last EEW long after it is over.
 function eewIsCurrent(report, now) {
