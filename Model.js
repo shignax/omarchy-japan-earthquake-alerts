@@ -434,3 +434,21 @@ function sandboxTrack(last, report, now) {
   if (last && last.key === key) return last
   return { key: key, at: now }
 }
+
+// ---- EEW feed health ---------------------------------------------------------
+
+// How long without a good EEW poll before the feed counts as down: several
+// 2 s polls, each with up to 5 s for curl.
+var EEW_STALE_MS = 20 * 1000
+
+// State of the EEW feed for the bar and popup, so a dead feed never looks like
+// a quiet one: "off" (eewPolling is off), "starting" (no answer yet, just
+// started), "ok", or "stale" (no good answer for EEW_STALE_MS). `lastOkAt` is
+// when a poll last returned usable data (0 never), `startedAt` when polling
+// began.
+function eewFeedState(polling, lastOkAt, startedAt, now) {
+  if (!polling) return "off"
+  if (lastOkAt > 0 && now - lastOkAt <= EEW_STALE_MS) return "ok"
+  if (lastOkAt <= 0 && now - startedAt <= EEW_STALE_MS) return "starting"
+  return "stale"
+}

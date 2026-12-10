@@ -282,3 +282,12 @@ test("sandbox URLs, and quakes without the age check", () => {
   for (const url of [M.P2P_SANDBOX_EEW_URL, M.P2P_SANDBOX_HISTORY_URL])
     assert.ok(url.startsWith("https://api-v2-sandbox.p2pquake.net/"))
 })
+
+test("eewFeedState: a dead feed never looks quiet", () => {
+  const T = 1_000_000
+  assert.equal(M.eewFeedState(false, T, T, T), "off")
+  assert.equal(M.eewFeedState(true, 0, T, T + 5000), "starting")
+  assert.equal(M.eewFeedState(true, 0, T, T + 21000), "stale", "never answered")
+  assert.equal(M.eewFeedState(true, T + 2000, T, T + 10000), "ok")
+  assert.equal(M.eewFeedState(true, T + 2000, T, T + 2000 + M.EEW_STALE_MS + 1), "stale")
+})

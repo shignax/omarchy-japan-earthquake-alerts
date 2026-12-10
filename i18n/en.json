@@ -28,5 +28,10 @@
   "kmoni.open": "Open NIED Kyoshin Monitor",
   "credit.wolfx": "Quakes: P2PQuake (JMA). EEW: Wolfx (JMA). Not affiliated with JMA or NIED.",
   "sandbox.prefix": "[Sandbox]",
-  "credit.sandbox": "Sandbox: replayed 2023 bulletins from P2PQuake, for testing. Not real-time information."
+  "credit.sandbox": "Sandbox: replayed 2023 bulletins from P2PQuake, for testing. Not real-time information.",
+  "feed.starting": "Connecting to the EEW feed…",
+  "feed.stale": "EEW feed unavailable since %1. Warnings may not arrive.",
+  "feed.down": "EEW feed unavailable. Warnings may not arrive.",
+  "feed.off": "EEW checks are off (eewPolling); only while this popup is open.",
+  "supplement": "A supplement to official alerts (TV, radio, phone): don't rely on it alone."
 }

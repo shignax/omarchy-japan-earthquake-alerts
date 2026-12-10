@@ -5,10 +5,19 @@ English | [日本語](README.ja.md)
 Shows Japan's Earthquake Early Warnings (緊急地震速報) in the Omarchy bar, with
 an alert chime, and the latest quakes in a popup.
 
+> [!IMPORTANT]
+> This plugin supplements official alerts (TV, radio, the cell broadcast on
+> your phone); don't rely on it alone. It depends on third-party feeds and
+> your network, and it can only warn while the computer is on and online.
+
 <img src="preview.png" alt="Japan Earthquake Alerts popup" width="321">
 
-**Bar:** `󱑽` while all is quiet. During an EEW it shows `󰀦 震度6弱` (the
-forecast maximum intensity) in the urgent color.
+**Bar:** `󱑽` while the EEW feed is answering and there is no EEW. During an
+EEW it shows `󰀦 震度6弱` (the forecast maximum intensity) in the urgent color.
+If the EEW feed has not answered for 20 s (network down, service outage,
+unusable data), the icon dims and shows `󱑽 !`, and the popup says since when
+warnings may not arrive. With `eewPolling` off the icon is dimmed. The tooltip
+always says which of these it is.
 
 **Popup** (left click):
 

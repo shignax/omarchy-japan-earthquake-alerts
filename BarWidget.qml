@@ -85,12 +85,26 @@ BarWidget {
   property bool quakesPrimed: false
   // Sandbox only: { key, at } of the report it is showing (Model.sandboxTrack).
   property var sandboxLast: null
+  // EEW feed health (Model.eewFeedState): when a poll last returned usable
+  // data, and when polling (re)started. A failed poll changes neither, so an
+  // outage shows as "stale" instead of looking like a quiet day.
+  property real eewOkAt: 0
+  property real eewStartedAt: Date.now()
+  readonly property string eewFeed: Model.eewFeedState(eewPolling, eewOkAt, eewStartedAt, now)
+  function restartEewFeed() {
+    eewOkAt = 0
+    eewStartedAt = Date.now()
+    now = eewStartedAt
+  }
+  onEewPollingChanged: restartEewFeed()
+  onUseWolfxChanged: restartEewFeed()
   // Switching to or from the sandbox starts over, so neither side's reports
   // count as new on the other.
   onSandboxChanged: {
     eew = null
     eewAlerted = null
     sandboxLast = null
+    restartEewFeed()
     seenQuakes = ({})
     quakesPrimed = false
     quakes = []
@@ -242,9 +256,13 @@ BarWidget {
     var inSandbox = sandbox
     var url = inSandbox ? Model.P2P_SANDBOX_EEW_URL : forecast ? Model.WOLFX_EEW_URL : Model.P2P_EEW_URL
     fetchJson("eew", url, Model.LIMITS.eew, 5, function(obj) {
-      if (obj === null || inSandbox !== root.sandbox) return  // network hiccup, or a stale answer
       root.now = Date.now()
+      // A stale answer from before a switch, or a failure: the feed state
+      // turns "stale" if failures go on.
+      if (inSandbox !== root.sandbox || forecast !== root.useWolfx) return
+      if (obj === null) return
       var next = forecast ? Model.parseWolfxEew(obj) : Model.parseP2pEew(obj)
+      root.eewOkAt = root.now
       if (inSandbox && next) {
         root.sandboxLast = Model.sandboxTrack(root.sandboxLast, next, root.now)
         next.issuedAt = root.sandboxLast.at
@@ -295,6 +313,16 @@ BarWidget {
   }
 
   // ---- text -------------------------------------------------------------
+
+  // One line on whether EEWs are being received; never claims "no EEW" when
+  // the feed is down or off.
+  function feedText() {
+    if (eewFeed === "stale")
+      return eewOkAt > 0 ? strings.t("feed.stale").arg(Model.jstClock(eewOkAt)) : strings.t("feed.down")
+    if (eewFeed === "off") return strings.t("feed.off")
+    if (eewFeed === "starting") return strings.t("feed.starting")
+    return strings.t("tooltip.idle")
+  }
 
   function sandboxPrefix() { return sandbox ? strings.t("sandbox.prefix") + " " : "" }
 
@@ -357,11 +385,12 @@ BarWidget {
     onTriggered: root.pollEew()
   }
 
-  // Lets a shown EEW expire even when nothing is polling.
+  // Lets a shown EEW expire, and the feed state go stale, even when no poll
+  // comes back.
   Timer {
     interval: 5000
     repeat: true
-    running: root.eew !== null
+    running: true
     onTriggered: {
       root.now = Date.now()
       if (!Model.eewIsCurrent(root.eew, root.now)) root.eew = null
@@ -395,13 +424,14 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     active: root.eewActive
+    // Not checking for EEWs (off, or the feed is down): dimmed, and "!" when down.
+    dimmed: !root.eewActive && (root.eewFeed === "off" || root.eewFeed === "stale")
     text: root.eewActive
       ? "󰀦 " + (root.eew.intensity ? strings.t("intensity.short").arg(root.eew.intensity) : strings.t("eew.short"))
-      : "󱑽"
+      : root.eewFeed === "stale" ? "󱑽 !" : "󱑽"
     tooltipText: root.popupOpen ? ""
       : root.eewActive ? root.sandboxPrefix() + root.eewHeadline(root.eew) + "\n" + root.eewSummary(root.eew)
-      : root.quakes.length > 0 ? strings.t("tooltip.latest").arg(root.quakeLine(root.quakes[0]))
-      : strings.t("tooltip.idle")
+      : root.feedText() + (root.quakes.length > 0 ? "\n" + strings.t("tooltip.latest").arg(root.quakeLine(root.quakes[0])) : "")
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.MiddleButton) root.refreshQuakes()
       else root.popupOpen = !root.popupOpen
@@ -458,6 +488,27 @@ BarWidget {
         text: root.sandbox ? strings.t("title") + "  " + strings.t("sandbox.prefix") : strings.t("title")
         font.pixelSize: Style.font.subtitle
         font.bold: true
+      }
+
+      // Whether EEWs are being received. Highlighted when the feed is down.
+      Rectangle {
+        visible: !root.eewActive
+        width: parent.width
+        height: visible ? feedLabel.implicitHeight + Style.space(8) : 0
+        radius: Style.space(4)
+        color: root.eewFeed === "stale" ? Commons.Color.warning : "transparent"
+        border.width: root.eewFeed === "stale" ? 0 : 1
+        border.color: Commons.Color.popups.border
+        Label {
+          id: feedLabel
+          anchors.fill: parent
+          anchors.margins: Style.space(4)
+          wrapMode: Text.Wrap
+          elide: Text.ElideNone
+          font.bold: root.eewFeed === "stale"
+          color: root.eewFeed === "stale" ? Commons.Color.background : Commons.Color.popups.text
+          text: root.feedText()
+        }
       }
 
       // EEW banner.
@@ -579,8 +630,9 @@ BarWidget {
         font.pixelSize: Style.font.caption
         wrapMode: Text.Wrap
         elide: Text.ElideNone
-        text: root.sandbox ? strings.t("credit.sandbox")
-          : root.useWolfx ? strings.t("credit.wolfx") : strings.t("credit")
+        text: (root.sandbox ? strings.t("credit.sandbox")
+          : root.useWolfx ? strings.t("credit.wolfx") : strings.t("credit"))
+          + " " + strings.t("supplement")
       }
     }
   }
